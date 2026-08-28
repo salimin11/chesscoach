@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChessCoach — Analyze your games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,900;1,9..144,600&family=Work+Sans:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ea;--surface:#fff;--surface2:#eeebe4;--ink:#171915;--muted:#686a62;--line:#ddd8cd;--red:#df5a45;--red-soft:#f5ddd8;--teal:#1f6f63;--teal-soft:#dcebe5;--gold:#c99731}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.035em}
+.wrap{max-width:980px;margin:0 auto;padding:28px 22px 72px}
+.logo{display:inline-flex;align-items:baseline;gap:5px;font-weight:900;letter-spacing:-.04em;font-size:1.05rem;margin-bottom:56px}.logo .coach{font-family:Georgia,serif;font-style:italic;color:var(--red);font-size:1.28rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:34px;box-shadow:0 18px 48px rgba(23,25,21,.08);margin-bottom:22px}
+.eyebrow{display:inline-block;font-size:.76rem;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.12em}
+.panel h1.hero-title{font-size:clamp(3rem,8vw,5.7rem)!important;line-height:.95;margin-top:12px!important;max-width:850px}
+.hero-title .accent{color:var(--red)}
+.panel>p{color:var(--muted)!important;line-height:1.7!important;font-size:1.03rem!important;max-width:690px}
+.platform-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+.platform-tab{min-height:78px;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;opacity:1;transition:.15s}
+.platform-tab:hover{transform:translateY(-1px)}.platform-tab.active{box-shadow:inset 0 0 0 2px var(--ink)}
+.platform-tab.active[data-platform="chesscom"]{background:var(--red-soft);border-color:#e5b1a7}.platform-tab.active[data-platform="lichess"]{background:var(--teal-soft);border-color:#b8d4cb}
+.input-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input[type=text]{flex:1;min-width:220px;font:1rem Inter,system-ui,sans-serif;padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+button.go{font:800 .95rem Inter,system-ui,sans-serif;background:var(--ink);color:#fff;border:none;border-radius:14px;padding:15px 22px;cursor:pointer;box-shadow:none}.hint,.section-sub,footer{color:var(--muted)}.status.show{display:block}
+#dashboard{display:none}#dashboard.show{display:block}
+.source-flag{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:7px 10px;border-radius:999px;margin-bottom:12px}.source-flag.chesscom{background:var(--red-soft);color:#9e3620}.source-flag.lichess{background:var(--teal-soft);color:var(--teal)}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}@media(min-width:650px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:17px;text-align:left}.stat .val{font:900 2rem Georgia,serif;letter-spacing:-.04em}.stat .lab{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:4px}
+.row-list{display:flex;flex-direction:column;gap:12px;margin-top:18px}.bar-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:.9rem}.bar-row .name{font-weight:700}.bar-row .meta{font-size:.78rem;color:var(--muted)}.bar-track{grid-column:1/-1;height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden}.bar-fill{height:100%;background:var(--teal)}.bar-fill.bad{background:var(--red)}.bar-fill.mid{background:var(--gold)}
+.finding{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-top:12px;background:var(--surface2)}.finding .tag{flex:none;font-weight:800;font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;padding:6px 9px;border-radius:999px;background:var(--red-soft);color:var(--red)}.finding p{margin:0;font-size:.92rem;line-height:1.55}
+svg.trend{width:100%;height:88px;display:block;margin-top:12px}.section-title{font-size:1.25rem;font-weight:800;margin-bottom:5px}.section-sub{font-size:.84rem;margin-bottom:8px}
+.theme-switcher{display:flex;justify-content:flex-end;gap:6px;margin:-34px 0 28px}.theme-switcher button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 10px;font:700 .74rem Inter,system-ui,sans-serif;cursor:pointer}.theme-switcher button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+footer{text-align:center;font-size:.78rem;margin-top:30px}
+@media(max-width:620px){.wrap{padding:22px 16px 56px}.logo{margin-bottom:40px}.panel{padding:22px;border-radius:20px}.platform-tabs{grid-template-columns:1fr}.theme-switcher{justify-content:center;margin:-24px 0 20px}.input-row{flex-direction:column}input[type=text],button.go{width:100%}}
+
+  .theme-switcher{display:flex;justify-content:flex-end;gap:6px;margin:-30px 0 26px}.theme-switcher button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 10px;font:700 .74rem Inter,system-ui,sans-serif;cursor:pointer}.theme-switcher button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  html[data-theme="dark"]{--bg:#121714;--surface:#1B2320;--surface2:#222D29;--ink:#F4EBD6;--muted:#B4BCB7;--line:#3C4843;--red:#EF705A;--red-soft:#3A2825;--teal:#4EA08F;--teal-soft:#203630}
+  html[data-theme="dark"] .platform-tab{color:var(--ink)} html[data-theme="dark"] input[type=text]{background:#17201D}
+  @media(prefers-color-scheme:dark){html[data-theme="system"]{--bg:#121714;--surface:#1B2320;--surface2:#222D29;--ink:#F4EBD6;--muted:#B4BCB7;--line:#3C4843;--red:#EF705A;--red-soft:#3A2825;--teal:#4EA08F;--teal-soft:#203630}}
+  @media(max-width:620px){.theme-switcher{justify-content:center;margin:-16px 0 20px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="theme-switcher" aria-label="Theme">
+    <button type="button" data-theme-choice="light">☀ Light</button>
+    <button type="button" data-theme-choice="system">◐ System</button>
+    <button type="button" data-theme-choice="dark">☾ Dark</button>
+  </div>
+  <div class="logo">CHESS<span class="coach">Coach</span></div>
+
+  <div class="panel">
+    <span class="eyebrow">real analysis, real games</span>
+    <h1 style="font-size:2rem;font-weight:900;margin-top:6px;">Analyze your account</h1>
+    <p style="margin-top:10px;color:#3A3730;line-height:1.5;">
+      Choose where you play. ChessCoach pulls your recent games, spots the patterns, and turns them into useful training.
+    </p>
+
+    <div class="platform-tabs">
+      <div class="platform-tab active" data-platform="chesscom">♟ Chess.com</div>
+      <div class="platform-tab" data-platform="lichess">♞ Lichess</div>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="username" placeholder="Your Chess.com username" autocomplete="off">
+      <button class="go" id="goBtn">Analyze games</button><button class="go" id="demoBtn" type="button" style="background:var(--teal);">Try demo</button>
+    </div>
+    <div class="hint" id="platformHint">Try your own username, or <code>Hikaru</code> to see it work on a strong player's account. Pulls up to your last ~150 games.</div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div id="dashboard">
+    <div class="panel">
+      <span class="source-flag" id="sourceFlag"></span>
+      <div class="section-title">Overview</div>
+      <div class="section-sub" id="overviewSub"></div>
+      <div class="stat-grid" id="statGrid"></div>
+      <svg class="trend" id="trendSvg" viewBox="0 0 600 90" preserveAspectRatio="none"></svg>
+      <div class="hint" id="trendLabel"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Openings — win rate</div>
+      <div class="section-sub">Openings you've played at least 3 times, sorted worst to best.</div>
+      <div class="row-list" id="openingList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">What's costing you rating points</div>
+      <div class="section-sub">Generated from patterns in your actual results.</div>
+      <div id="findings"></div>
+    </div>
+  </div>
+
+  <footer>Data from the public Chess.com and Lichess APIs. Nothing is stored — this runs entirely in your browser.</footer>
+</div>
+
+
+<script>
+(function(){
+  const root=document.documentElement;
+  const controls=document.querySelectorAll('[data-theme-choice]');
+  const saved=localStorage.getItem('chesscoach-theme')||'system';
+  function apply(theme){root.setAttribute('data-theme',theme);controls.forEach(b=>b.classList.toggle('active',b.dataset.themeChoice===theme));}
+  controls.forEach(b=>b.addEventListener('click',()=>{localStorage.setItem('chesscoach-theme',b.dataset.themeChoice);apply(b.dataset.themeChoice);}));
+  apply(saved);
+})();
+
+(function(){
+  const demo=document.getElementById('demoBtn');
+  if(!demo) return;
+  demo.addEventListener('click',()=>{
+    const games=[
+      {white:true,result:'win',timeout:false,opening:'Italian Game',rating:1240,t:Date.now()-900000000,accuracy:91},
+      {white:false,result:'loss',timeout:false,opening:'Sicilian Defense',rating:1247,t:Date.now()-800000000,accuracy:76},
+      {white:true,result:'win',timeout:false,opening:'Italian Game',rating:1256,t:Date.now()-700000000,accuracy:88},
+      {white:false,result:'draw',timeout:false,opening:'French Defense',rating:1254,t:Date.now()-600000000,accuracy:81},
+      {white:true,result:'loss',timeout:true,opening:'Italian Game',rating:1249,t:Date.now()-500000000,accuracy:72},
+      {white:false,result:'win',timeout:false,opening:'Sicilian Defense',rating:1265,t:Date.now()-400000000,accuracy:89},
+      {white:true,result:'win',timeout:false,opening:"Queen's Gambit",rating:1274,t:Date.now()-300000000,accuracy:93},
+      {white:false,result:'loss',timeout:false,opening:'French Defense',rating:1266,t:Date.now()-200000000,accuracy:74},
+      {white:true,result:'win',timeout:false,opening:'Italian Game',rating:1281,t:Date.now()-100000000,accuracy:90},
+      {white:false,result:'win',timeout:false,opening:'Sicilian Defense',rating:1292,t:Date.now(),accuracy:87}
+    ];
+    if(typeof buildReport!=='function'||typeof renderReport!=='function') return;
+    const report=buildReport(games,'Demo Player');
+    renderReport(report,'chesscom');
+    clearStatus();
+    document.getElementById('dashboard').classList.add('show');
+    document.getElementById('sourceFlag').textContent='Demo';
+    document.getElementById('overviewSub').textContent='Sample games — no account connected';
+    document.getElementById('dashboard').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+})();
+</script>
+
+<script>
+const usernameInput = document.getElementById('username');
+const goBtn = document.getElementById('goBtn');
+const statusEl = document.getElementById('status');
+const dashboard = document.getElementById('dashboard');
+const platformTabs = document.querySelectorAll('.platform-tab');
+const platformHint = document.getElementById('platformHint');
+let platform = 'chesscom';
+
+platformTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    platformTabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    platform = tab.dataset.platform;
+    if(platform === 'chesscom'){
+      usernameInput.placeholder = 'Your Chess.com username';
+      platformHint.innerHTML = 'Try your own username, or <code>Hikaru</code> to see it work on a strong player\'s account. Pulls up to your last ~150 games.';
+    } else {
+      usernameInput.placeholder = 'Your Lichess username';
+      platformHint.innerHTML = 'Try your own username, or <code>DrNykterstein</code> to see it work on a strong player\'s account. Pulls up to your last ~150 games.';
+    }
+  });
+});
+
+function setStatus(msg, cls){
+  statusEl.textContent = msg;
+  statusEl.className = 'status show' + (cls ? ' ' + cls : '');
+}
+function clearStatus(){
+  statusEl.className = 'status';
+}
+
+goBtn.addEventListener('click', runAnalysis);
+usernameInput.addEventListener('keydown', e => { if(e.key === 'Enter') runAnalysis(); });
+
+async function runAnalysis(){
+  const username = usernameInput.value.trim();
+  if(!username){ setStatus('Enter a username first.', 'error'); return; }
+
+  dashboard.classList.remove('show');
+  goBtn.disabled = true;
+
+  try{
+    let normalizedGames;
+    if(platform === 'chesscom'){
+      normalizedGames = await fetchChessComGames(username, setStatus);
+    } else {
+      normalizedGames = await fetchLichessGames(username, setStatus);
+    }
+
+    if(normalizedGames === null){
+      goBtn.disabled = false;
+      return; // status already set by fetcher (not found / no games)
+    }
+
+    setStatus('Crunching ' + normalizedGames.length + ' games…', 'working');
+    const report = buildReport(normalizedGames, username);
+    renderReport(report, platform);
+    clearStatus();
+    dashboard.classList.add('show');
+  } catch(err){
+    setStatus('Something went wrong reaching ' + (platform === 'chesscom' ? 'Chess.com' : 'Lichess') + '. Try again in a moment.', 'error');
+  } finally {
+    goBtn.disabled = false;
+  }
+}
+
+// ---------- Chess.com ----------
+function openingFromChesscomPgn(pgn){
+  const m = pgn && pgn.match(/\[ECOUrl "([^"]+)"\]/);
+  if(!m) return 'Unlabeled opening';
+  const slug = m[1].split('/').pop();
+  return slug.replace(/-/g, ' ').replace(/\.\.\..*/, '').trim() || 'Unlabeled opening';
+}
+
+async function fetchChessComGames(username, setStatus){
+  setStatus('Looking up ' + username + ' on Chess.com…', 'working');
+  const archivesRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`);
+  if(!archivesRes.ok){
+    setStatus('Couldn\'t find a Chess.com account called "' + username + '". Check the spelling.', 'error');
+    return null;
+  }
+  const archivesData = await archivesRes.json();
+  const archives = archivesData.archives || [];
+  if(archives.length === 0){
+    setStatus('No games found for that account yet.', 'error');
+    return null;
+  }
+
+  const recentArchives = archives.slice(-3).reverse();
+  let games = [];
+  for(const url of recentArchives){
+    setStatus('Fetching games… (' + games.length + ' so far)', 'working');
+    const res = await fetch(url);
+    if(!res.ok) continue;
+    const data = await res.json();
+    games = games.concat(data.games || []);
+    if(games.length >= 150) break;
+  }
+
+  games = games.filter(g => g.rules === 'chess');
+  games.sort((a,b) => a.end_time - b.end_time);
+  games = games.slice(-150);
+
+  if(games.length === 0){
+    setStatus('That account has no standard chess games in its recent history.', 'error');
+    return null;
+  }
+
+  const uname = username.toLowerCase();
+  const drawResults = new Set(['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient']);
+  const lossResults = new Set(['checkmated','timeout','resigned','abandoned','lose']);
+
+  const normalized = [];
+  for(const g of games){
+    const isWhite = g.white && g.white.username && g.white.username.toLowerCase() === uname;
+    const isBlack = g.black && g.black.username && g.black.username.toLowerCase() === uname;
+    if(!isWhite && !isBlack) continue;
+    const me = isWhite ? g.white : g.black;
+
+    let result = 'draw';
+    let timeout = false;
+    if(me.result === 'win'){ result = 'win'; }
+    else if(lossResults.has(me.result)){ result = 'loss'; timeout = me.result === 'timeout'; }
+    else { result = 'draw'; }
+
+    normalized.push({
+      white: !!isWhite,
+      result,
+      timeout,
+      opening: openingFromChesscomPgn(g.pgn),
+      rating: typeof me.rating === 'number' ? me.rating : null,
+      t: g.end_time * 1000,
+      accuracy: (g.accuracies && typeof g.accuracies[isWhite ? 'white':'black'] === 'number') ? g.accuracies[isWhite ? 'white':'black'] : null
+    });
+  }
+  return normalized;
+}
+
+// ---------- Lichess ----------
+function openingFamily(name){
+  if(!name) return 'Unlabeled opening';
+  return name.split(':')[0].trim();
+}
+
+async function fetchLichessGames(username, setStatus){
+  setStatus('Looking up ' + username + ' on Lichess…', 'working');
+  const userRes = await fetch(`https://lichess.org/api/user/${encodeURIComponent(username)}`);
+  if(!userRes.ok){
+    setStatus('Couldn\'t find a Lichess account called "' + username + '". Check the spelling.', 'error');
+    return null;
+  }
+
+  setStatus('Fetching games from Lichess…', 'working');
+  const gamesRes = await fetch(
+    `https://lichess.org/api/games/user/${encodeURIComponent(username)}?max=150&opening=true&moves=false&pgnInJson=false`,
+    { headers: { 'Accept': 'application/x-ndjson' } }
+  );
+  if(!gamesRes.ok){
+    setStatus('Lichess wouldn\'t return games for that account right now. Try again shortly.', 'error');
+    return null;
+  }
+  const text = await gamesRes.text();
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if(lines.length === 0){
+    setStatus('No games found for that account yet.', 'error');
+    return null;
+  }
+
+  const uname = username.toLowerCase();
+  const normalized = [];
+  for(const line of lines){
+    let g;
+    try{ g = JSON.parse(line); } catch(e){ continue; }
+    const whiteName = g.players && g.players.white && g.players.white.user && g.players.white.user.name;
+    const blackName = g.players && g.players.black && g.players.black.user && g.players.black.user.name;
+    const isWhite = whiteName && whiteName.toLowerCase() === uname;
+    const isBlack = blackName && blackName.toLowerCase() === uname;
+    if(!isWhite && !isBlack) continue;
+
+    let result = 'draw';
+    if(g.winner){
+      result = (g.winner === (isWhite ? 'white' : 'black')) ? 'win' : 'loss';
+    }
+    const timeout = g.status === 'outoftime' && result === 'loss';
+    const me = isWhite ? (g.players.white) : (g.players.black);
+
+    normalized.push({
+      white: !!isWhite,
+      result,
+      timeout,
+      opening: openingFamily(g.opening && g.opening.name),
+      rating: (me && typeof me.rating === 'number') ? me.rating : null,
+      t: g.createdAt || g.lastMoveAt || Date.now(),
+      accuracy: null
+    });
+  }
+
+  if(normalized.length === 0){
+    setStatus('That account has no standard games in its recent history.', 'error');
+    return null;
+  }
+  normalized.sort((a,b) => a.t - b.t);
+  return normalized;
+}
+
+// ---------- Shared report builder ----------
+function buildReport(games, username){
+  let wins=0, losses=0, draws=0, timeoutLosses=0;
+  let asWhite=0, asWhiteWins=0, asBlack=0, asBlackWins=0;
+  const openings = {};
+  const ratingSeries = [];
+  let accSum=0, accCount=0;
+
+  for(const g of games){
+    if(g.result === 'win') wins++;
+    else if(g.result === 'loss'){ losses++; if(g.timeout) timeoutLosses++; }
+    else draws++;
+
+    if(g.white){ asWhite++; if(g.result==='win') asWhiteWins++; }
+    else { asBlack++; if(g.result==='win') asBlackWins++; }
+
+    const opening = g.opening || 'Unlabeled opening';
+    if(!openings[opening]) openings[opening] = {games:0, wins:0, losses:0, draws:0};
+    openings[opening].games++;
+    if(g.result==='win') openings[opening].wins++;
+    else if(g.result==='loss') openings[opening].losses++;
+    else openings[opening].draws++;
+
+    if(typeof g.rating === 'number') ratingSeries.push({t: g.t, rating: g.rating});
+    if(typeof g.accuracy === 'number'){ accSum += g.accuracy; accCount++; }
+  }
+
+  const total = wins + losses + draws;
+  const winRate = total ? Math.round((wins/total)*100) : 0;
+  const openingList = Object.entries(openings)
+    .map(([name, s]) => ({ name, ...s, winRate: s.games ? Math.round((s.wins/s.games)*100) : 0 }))
+    .filter(o => o.games >= 3)
+    .sort((a,b) => a.winRate - b.winRate);
+
+  const whiteWinRate = asWhite ? Math.round((asWhiteWins/asWhite)*100) : 0;
+  const blackWinRate = asBlack ? Math.round((asBlackWins/asBlack)*100) : 0;
+  const timeoutShare = losses ? Math.round((timeoutLosses/losses)*100) : 0;
+  const avgAccuracy = accCount ? Math.round(accSum/accCount) : null;
+
+  return {
+    total, wins, losses, draws, winRate,
+    openingList, whiteWinRate, blackWinRate,
+    timeoutLosses, timeoutShare, avgAccuracy,
+    ratingSeries, username
+  };
+}
+
+function renderReport(r, platform){
+  const flag = document.getElementById('sourceFlag');
+  flag.textContent = platform === 'chesscom' ? '♟ Chess.com' : '♞ Lichess';
+  flag.className = 'source-flag ' + platform;
+
+  document.getElementById('overviewSub').textContent =
+    `Last ${r.total} games for ${r.username} · ${r.wins}W ${r.losses}L ${r.draws}D`;
+
+  const statGrid = document.getElementById('statGrid');
+  statGrid.innerHTML = `
+    <div class="stat"><div class="val">${r.winRate}%</div><div class="lab">Win rate</div></div>
+    <div class="stat"><div class="val">${r.whiteWinRate}%</div><div class="lab">As White</div></div>
+    <div class="stat"><div class="val">${r.blackWinRate}%</div><div class="lab">As Black</div></div>
+    <div class="stat"><div class="val">${r.avgAccuracy !== null ? r.avgAccuracy + '%' : '—'}</div><div class="lab">Avg accuracy</div></div>
+  `;
+
+  const svg = document.getElementById('trendSvg');
+  const series = r.ratingSeries;
+  if(series.length >= 2){
+    const ratings = series.map(p => p.rating);
+    const min = Math.min(...ratings), max = Math.max(...ratings);
+    const range = Math.max(max - min, 1);
+    const w = 600, h = 90, pad = 8;
+    const pts = series.map((p,i) => {
+      const x = pad + (i/(series.length-1)) * (w - pad*2);
+      const y = h - pad - ((p.rating - min)/range) * (h - pad*2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="#2B6459" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    document.getElementById('trendLabel').textContent =
+      `Rating over this stretch: ${ratings[0]} → ${ratings[ratings.length-1]} (${ratings[ratings.length-1]-ratings[0] >= 0 ? '+' : ''}${ratings[ratings.length-1]-ratings[0]})`;
+  } else {
+    svg.innerHTML = '';
+    document.getElementById('trendLabel').textContent = 'Not enough rated games in this stretch to chart a trend.';
+  }
+
+  const openingList = document.getElementById('openingList');
+  if(r.openingList.length === 0){
+    openingList.innerHTML = '<div class="hint">No opening was played 3+ times in this stretch — try a larger sample.</div>';
+  } else {
+    openingList.innerHTML = r.openingList.slice(0, 8).map(o => {
+      const cls = o.winRate < 40 ? 'bad' : (o.winRate < 55 ? 'mid' : '');
+      return `
+        <div class="bar-row">
+          <div class="name">${o.name}</div>
+          <div class="meta">${o.winRate}% · ${o.games} games</div>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${o.winRate}%"></div></div>
+        </div>`;
+    }).join('');
+  }
+
+  const findings = [];
+  if(r.openingList.length){
+    const worst = r.openingList[0];
+    if(worst.winRate < 45){
+      findings.push(`Your worst-performing regular opening is <b>${worst.name}</b> — a ${worst.winRate}% win rate across ${worst.games} games. Worth reviewing the first 8–10 moves of the main line.`);
+    }
+  }
+  if(r.timeoutShare >= 20){
+    findings.push(`<b>${r.timeoutShare}%</b> of your losses were on time, not on the board (${r.timeoutLosses} games). Clock management is likely costing you more than any single opening.`);
+  }
+  const colorGap = Math.abs(r.whiteWinRate - r.blackWinRate);
+  if(colorGap >= 12){
+    const weaker = r.whiteWinRate < r.blackWinRate ? 'White' : 'Black';
+    findings.push(`There's a ${colorGap}-point win-rate gap between colors — you're notably weaker playing <b>${weaker}</b> (${weaker === 'White' ? r.whiteWinRate : r.blackWinRate}%).`);
+  }
+  if(r.avgAccuracy !== null && r.avgAccuracy < 80){
+    findings.push(`Average move accuracy across analyzed games is <b>${r.avgAccuracy}%</b> — there's real room to close with tactics training.`);
+  }
+  if(findings.length === 0){
+    findings.push('No sharp weaknesses jumped out in this stretch — a good sign. Try a larger sample once you\'ve got more games, or turn on the full engine pass for blunder-level detail.');
+  }
+
+  document.getElementById('findings').innerHTML = findings.map(f => `
+    <div class="finding"><span class="tag">Found</span><p>${f}</p></div>
+  `).join('');
+}
+</script>
+</body>
+</html>
